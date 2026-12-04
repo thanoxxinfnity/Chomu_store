@@ -192,11 +192,12 @@ function parse(rel){
   const A=rel.assets||[],by=re=>A.filter(a=>re.test(a.name));
   const pkg=by(/\.(apk|zip|xapk|apks)$/i),icon=by(/^icon\./i)[0],vid=by(/\.(mp4|webm)$/i)[0];
   const shots=by(/^shot[-_]?\d*\.(png|jpe?g|webp)$/i).sort((a,b)=>a.name.localeCompare(b.name,0,{numeric:true}));
-  if(!pkg.length)return null;
+  const ext=/^https:\/\//.test(meta.dl||"")?meta.dl:"";
+  if(!pkg.length&&!ext)return null;
   const slug=meta.slug||rel.tag_name.replace(/^app-/,"").replace(/-v[\w.]+$/,"");
   return{id:rel.id,slug,name:meta.n||slug,ver:meta.v||"1.0",cat:meta.c||"App",about:(rel.body||"").replace(/<!--[\s\S]*?-->/g,"").trim(),
     yt:meta.yt||"",icon:icon&&icon.browser_download_url,video:vid&&vid.browser_download_url,shots:shots.map(s=>s.browser_download_url),
-    pkg:pkg[0],dl:pkg.reduce((n,a)=>n+a.download_count,0),date:rel.published_at||rel.created_at,serial:0}
+    ext,pkg:pkg[0]||{size:0,browser_download_url:ext},dl:pkg.reduce((n,a)=>n+a.download_count,0),date:rel.published_at||rel.created_at,serial:0}
 }
 function yid(u){const m=/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/.exec(u||"");return m&&m[1]}
 /* ---- reviews ---- */
@@ -230,6 +231,7 @@ async function load(manual){
 /* ---- render ---- */
 const starsOf=n=>I.star.repeat(Math.round(n))+I.starOff.repeat(5-Math.round(n));
 const odo=n=>String(n).padStart(4,"0").split("").map((d,i)=>`<span style="--d:${i}">${d}</span>`).join("");
+const SZ=a=>a.ext&&!a.pkg.size?"LINK":SZ(a);
 const fmtN=n=>n>=1e6?(n/1e6).toFixed(1)+"M+":n>=1e3?(n/1e3|0)+"K+":String(n);
 const bgs=u=>u?` style="background-image:url('${esc(u)}')"`:"";
 const rate=a=>{const r=ratings[a.slug];return r&&r.n?r.avg.toFixed(1):""};
@@ -237,14 +239,14 @@ const hasV=a=>!!(a.video||yid(a.yt));
 const thumbs=(a,n)=>{const o=[];if(hasV(a))o.push(`<i class="th play"${bgs(a.shots[0])}></i>`);a.shots.slice(hasV(a)?1:0).forEach(s=>o.push(`<i class="th"${bgs(s)}></i>`));return o.slice(0,n).join("")};
 const icoH=a=>`<div class="ico"${bgs(a.icon)}>${a.icon?"":esc((a.name[0]||"C").toUpperCase())}</div>`;
 function feat(a){const r=rate(a);
-  return`<div class="bz tilt feat" data-slug="${esc(a.slug)}" tabindex="0" style="--i:0"><div class="in"><div class="shot"${bgs(a.shots[0]||a.icon)}>${a.shots[0]||a.icon?"":esc((a.name[0]||"C").toUpperCase())}${r?`<span class="pr">${r} ${I.star}</span>`:""}<span class="pg">${fmtN(a.dl)} GETS</span></div>
-  <div class="frow"><div><h3>${esc(a.name)}</h3><small>${esc(a.cat)} · v${esc(a.ver)}</small></div><span class="get">GET // ${MB(a.pkg.size)}</span></div></div></div>`}
+  return`<div class="bz tilt feat" data-slug="${esc(a.slug)}" tabindex="0" style="--i:0"><div class="in"><div class="shot"${bgs(a.shots[0]||a.icon)}>${a.shots[0]||a.icon?"":esc((a.name[0]||"C").toUpperCase())}${r?`<span class="pr">${r} ${I.star}</span>`:""}<span class="pg">${a.ext&&!a.dl?"EXTERNAL LINK":fmtN(a.dl)+" GETS"}</span></div>
+  <div class="frow"><div><h3>${esc(a.name)}</h3><small>${esc(a.cat)} · v${esc(a.ver)}</small></div><span class="get">GET // ${SZ(a)}</span></div></div></div>`}
 function pc(a,i){const r=rate(a);
   return`<div class="bz tilt pc" data-slug="${esc(a.slug)}" tabindex="0" style="--i:${i||1}"><div class="in"><div class="top">SERIAL NUMBER <s></s><i></i></div>
   <div class="who">${icoH(a)}<div><b>${esc(a.name)}</b><small>${esc(a.cat)}</small></div></div>
-  <div class="chips">${r?`<span class="chip2 y">${I.star} ${r}</span>`:""}<span class="chip2">${MB(a.pkg.size)}</span></div><div class="ths">${thumbs(a,3)}</div></div></div>`}
+  <div class="chips">${r?`<span class="chip2 y">${I.star} ${r}</span>`:""}<span class="chip2">${SZ(a)}</span></div><div class="ths">${thumbs(a,3)}</div></div></div>`}
 function wide(a,i){const st=a.shots.slice(hasV(a)?0:1,hasV(a)?5:6).map(s=>`<i class="th"${bgs(s)}></i>`).join("");
-  return`<div class="bz wide" data-slug="${esc(a.slug)}" tabindex="0" style="cursor:pointer;--i:${i||0}"><div class="in"><div class="hd"><div class="who">${icoH(a)}<div><b>${esc(a.name)}</b><small>${esc(a.cat)} · ${MB(a.pkg.size)}</small></div></div>${hasV(a)?`<i class="th play vt"${bgs(a.shots[0])}></i>`:""}</div>${st?`<div class="strip">${st}</div>`:""}</div></div>`}
+  return`<div class="bz wide" data-slug="${esc(a.slug)}" tabindex="0" style="cursor:pointer;--i:${i||0}"><div class="in"><div class="hd"><div class="who">${icoH(a)}<div><b>${esc(a.name)}</b><small>${esc(a.cat)} · ${SZ(a)}</small></div></div>${hasV(a)?`<i class="th play vt"${bgs(a.shots[0])}></i>`:""}</div>${st?`<div class="strip">${st}</div>`:""}</div></div>`}
 function render(){
   const l=[...apps].reverse();$("#bn").textContent=String(apps.length).padStart(2,"0");
   $("#deck").innerHTML=l.length?feat(l[0])+(l.length>1?`<div class="pair">${l.slice(1,3).map((a,k)=>pc(a,k+1)).join("")}</div>`:"")+l.slice(3).map((a,k)=>wide(a,k+3)).join(""):ART("INSERT CARTRIDGE","The deck is empty.<br>New apps and games drop here live.");
@@ -280,8 +282,8 @@ async function openStage(slug){
   st.innerHTML=`<div class="stage-top"><button class="x" id="cls" aria-label="Close">${I.x}</button><span class="serial" style="align-self:center">BUILD // ${String(a.serial).padStart(2,"0")}</span></div>
   <div class="theater">${theater}</div>
   ${a.shots.length?`<div class="film">${a.shots.map((s,i)=>`<img loading="lazy" src="${esc(s)}" data-i="${i}" alt="Screenshot ${i+1}">`).join("")}</div>`:""}
-  <div class="under"><h1>${esc(a.name)}</h1><div class="sub">${esc(a.cat.toUpperCase())} · v${esc(a.ver)} · ${MB(a.pkg.size)} · ${ago(a.date)}</div>
-   <div class="dl"><a class="btn" id="getBtn" href="${esc(a.pkg.browser_download_url)}" download>${I.dl} DOWNLOAD</a><span class="odo" id="dlCount">${odo(a.dl)}<small>DL</small></span><div class="bar" id="bar"><i></i></div></div>
+  <div class="under"><h1>${esc(a.name)}</h1><div class="sub">${esc(a.cat.toUpperCase())} · v${esc(a.ver)} · ${SZ(a)} · ${ago(a.date)}</div>
+   <div class="dl"><a class="btn" id="getBtn" href="${esc(a.pkg.browser_download_url)}"${a.ext&&!a.dl?' target="_blank" rel="noopener noreferrer"':" download"}>${I.dl} DOWNLOAD</a>${a.ext&&!a.dl?`<span class="chip2">OPENS EXTERNAL LINK</span>`:`<span class="odo" id="dlCount">${odo(a.dl)}<small>DL</small></span>`}<div class="bar" id="bar"><i></i></div></div>
    <h2>About this app</h2><div class="about">${esc(a.about||"No description.")}</div>
    <h2>Rate &amp; review</h2><div class="starpick" id="sp">${[1,2,3,4,5].map(n=>`<button data-n="${n}" aria-label="${n} stars">${I.star}</button>`).join("")}</div>
    <input type="text" id="rn" maxlength="24" placeholder="Your name (optional)" style="margin-bottom:8px"><textarea id="rt" rows="3" maxlength="800" placeholder="What do you think?"></textarea>
