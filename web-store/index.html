@@ -164,6 +164,10 @@ body::after{content:"";position:fixed;inset:-20%;z-index:0;pointer-events:none;b
 .rsum .big{text-align:center;min-width:92px}.rsum .big b{font:800 46px/1 var(--sans)}.rsum .big small{display:block;margin-top:6px;font:500 10px var(--mono);color:var(--mute)}
 .rsum .bars{flex:1}.br{display:flex;align-items:center;gap:8px;font:600 10px var(--mono);color:var(--mute);margin:5px 0}
 .br i{flex:1;height:6px;border-radius:3px;background:#26262a;overflow:hidden;display:block}.br u{display:block;height:100%;background:var(--lime);border-radius:3px}
+/* share buttons on cards */
+.sh{position:absolute;z-index:4;width:34px;height:34px;border-radius:50%;background:#000b;border:1px solid #ffffff26;display:grid;place-items:center;color:var(--bone);padding:0;cursor:pointer;backdrop-filter:blur(2px)}
+.sh .ic{width:16px;height:16px}.sh:active{transform:scale(.9)}
+.feat .sh{top:10px;left:10px}.pc .sh{top:8px;left:8px}.wide .sh{position:static;flex:none}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -252,6 +256,10 @@ async function load(manual){
 /* ---- render ---- */
 const starsOf=n=>I.star.repeat(Math.round(n))+I.starOff.repeat(5-Math.round(n));
 const odo=n=>String(n).padStart(4,"0").split("").map((d,i)=>`<span style="--d:${i}">${d}</span>`).join("");
+const BASE=location.protocol.startsWith("http")?"/":location.pathname;
+const linkOf=slug=>BASE==="/"?location.origin+"/app/"+slug:location.origin+location.pathname+"#/app/"+slug;
+async function shareApp(slug){const a=apps.find(x=>x.slug===slug);if(!a)return;const u=linkOf(slug);
+  try{if(navigator.share)await navigator.share({title:a.name,text:a.name+" on CHoMU Store",url:u});else{await navigator.clipboard.writeText(u);toast("LINK COPIED")}}catch(e){}}
 const pubs=()=>apps.filter(a=>a.vis!=="unlisted");
 const SZ=a=>a.ext&&!a.pkg.size?"LINK":MB(a.pkg.size);
 const fmtN=n=>n>=1e6?(n/1e6).toFixed(1)+"M+":n>=1e3?(n/1e3|0)+"K+":String(n);
@@ -261,14 +269,14 @@ const hasV=a=>!!(a.video||yid(a.yt));
 const thumbs=(a,n)=>{const o=[];if(hasV(a))o.push(`<i class="th play"${bgs(a.shots[0])}></i>`);a.shots.slice(hasV(a)?1:0).forEach(s=>o.push(`<i class="th"${bgs(s)}></i>`));return o.slice(0,n).join("")};
 const icoH=a=>`<div class="ico"${bgs(a.icon)}>${a.icon?"":esc((a.name[0]||"C").toUpperCase())}</div>`;
 function feat(a){const r=rate(a);
-  return`<div class="bz tilt feat" data-slug="${esc(a.slug)}" tabindex="0" style="--i:0"><div class="in"><div class="shot"${bgs(a.shots[0]||a.icon)}>${a.shots[0]||a.icon?"":esc((a.name[0]||"C").toUpperCase())}${r?`<span class="pr">${r} ${I.star}</span>`:""}<span class="pg">${a.ext&&!a.dl?"EXTERNAL LINK":fmtN(a.dl)+" GETS"}</span></div>
+  return`<div class="bz tilt feat" data-slug="${esc(a.slug)}" tabindex="0" style="--i:0"><div class="in"><div class="shot"${bgs(a.shots[0]||a.icon)}>${a.shots[0]||a.icon?"":esc((a.name[0]||"C").toUpperCase())}${r?`<span class="pr">${r} ${I.star}</span>`:""}<button class="sh" data-share="${esc(a.slug)}" aria-label="Share ${esc(a.name)}">${I.share}</button><span class="pg">${a.ext&&!a.dl?"EXTERNAL LINK":fmtN(a.dl)+" GETS"}</span></div>
   <div class="frow"><div class="fl">${icoH(a)}<div><h3>${esc(a.name)}</h3><small>${esc(a.cat)} · v${esc(a.ver)}</small></div></div><span class="get">GET // ${SZ(a)}</span></div></div></div>`}
 function pc(a,i){const r=rate(a);
-  return`<div class="bz tilt pc" data-slug="${esc(a.slug)}" tabindex="0" style="--i:${i||1}"><div class="in"><div class="top">SERIAL NUMBER <s></s><i></i></div>
+  return`<div class="bz tilt pc" data-slug="${esc(a.slug)}" tabindex="0" style="--i:${i||1}"><div class="in"><button class="sh" data-share="${esc(a.slug)}" aria-label="Share ${esc(a.name)}">${I.share}</button><div class="top">SERIAL NUMBER <s></s><i></i></div>
   <div class="who">${icoH(a)}<div><b>${esc(a.name)}</b><small>${esc(a.cat)}</small></div></div>
   <div class="chips">${r?`<span class="chip2 y">${I.star} ${r}</span>`:""}<span class="chip2">${SZ(a)}</span></div><div class="ths">${thumbs(a,3)}</div></div></div>`}
 function wide(a,i){const st=a.shots.slice(hasV(a)?0:1,hasV(a)?5:6).map(s=>`<i class="th"${bgs(s)}></i>`).join("");
-  return`<div class="bz wide" data-slug="${esc(a.slug)}" tabindex="0" style="cursor:pointer;--i:${i||0}"><div class="in"><div class="hd"><div class="who">${icoH(a)}<div><b>${esc(a.name)}</b><small>${esc(a.cat)} · ${SZ(a)}</small></div></div>${hasV(a)?`<i class="th play vt"${bgs(a.shots[0])}></i>`:""}</div>${st?`<div class="strip">${st}</div>`:""}</div></div>`}
+  return`<div class="bz wide" data-slug="${esc(a.slug)}" tabindex="0" style="cursor:pointer;--i:${i||0}"><div class="in"><div class="hd"><div class="who">${icoH(a)}<div><b>${esc(a.name)}</b><small>${esc(a.cat)} · ${SZ(a)}</small></div></div><button class="sh" data-share="${esc(a.slug)}" aria-label="Share ${esc(a.name)}">${I.share}</button>${hasV(a)?`<i class="th play vt"${bgs(a.shots[0])}></i>`:""}</div>${st?`<div class="strip">${st}</div>`:""}</div></div>`}
 function render(){
   const l=pubs().reverse();$("#bn").textContent=String(l.length).padStart(2,"0");
   $("#deck").innerHTML=l.length?feat(l[0])+(l.length>1?`<div class="pair">${l.slice(1,3).map((a,k)=>pc(a,k+1)).join("")}</div>`:"")+l.slice(3).map((a,k)=>wide(a,k+3)).join(""):ART("INSERT CARTRIDGE","The deck is empty.<br>New apps and games drop here live.");
@@ -287,6 +295,7 @@ function search(){const q=$("#q").value.trim().toLowerCase();
   $("#found").innerHTML=q?(l.length?l.map(wide).join(""):`<div class="empty">NO MATCH FOR “${esc(q)}”</div>`):`<div class="empty">TYPE TO SCAN THE DECK</div>`;bindCarts()}
 /* ---- tilt (transform only) ---- */
 function bindCarts(){
+  $$("[data-share]").forEach(b=>b.onclick=e=>{e.stopPropagation();hap();shareApp(b.dataset.share)});
   $$("[data-slug].bz").forEach(c=>{
     c.onclick=()=>{hap();openStage(c.dataset.slug)};c.onkeydown=e=>e.key==="Enter"&&openStage(c.dataset.slug);
     if(!c.classList.contains("tilt"))return;
@@ -314,9 +323,9 @@ async function openStage(slug){
    <input type="text" id="rn" maxlength="24" placeholder="Your name (optional)" style="margin-bottom:8px"><textarea id="rt" rows="3" maxlength="800" placeholder="Write a review (optional)"></textarea>
    <button class="btn sec" id="rs" style="margin:10px 0 24px">SUBMIT RATING</button>
    <h2>Ratings &amp; reviews</h2><div id="wall"><div class="empty">Loading…</div></div></div>`;
-  st.classList.add("open");st.scrollTop=0;document.body.style.overflow="hidden";history.pushState({s:1},"","#/app/"+slug);
+  st.classList.add("open");st.scrollTop=0;document.body.style.overflow="hidden";history.pushState({s:1},"",BASE==="/"?"/app/"+slug:"#/app/"+slug);
   $("#cls").onclick=()=>history.back();
-  $("#shareBtn").onclick=async()=>{const u=location.origin+location.pathname+"#/app/"+a.slug;try{if(navigator.share)await navigator.share({title:a.name,text:a.name+" on CHoMU Store",url:u});else{await navigator.clipboard.writeText(u);toast("LINK COPIED")}}catch(e){}};
+  $("#shareBtn").onclick=()=>shareApp(a.slug);
   $$(".film img").forEach(i=>i.onclick=()=>lightbox(a.shots,+i.dataset.i));
   $("#getBtn").onclick=()=>{const b=$("#bar");b.style.display="block";const f=b.firstChild;f.style.width="0";requestAnimationFrame(()=>f.style.width="100%");toast("DOWNLOAD STARTED");setTimeout(()=>{load()},9000)};
   let rate=0;$$("#sp button").forEach(b=>b.onclick=()=>{rate=+b.dataset.n;$$("#sp button").forEach(x=>x.classList.toggle("on",+x.dataset.n<=rate))});
@@ -352,8 +361,9 @@ addEventListener("deviceorientation",e=>{if(e.gamma==null||document.hidden)retur
 let py=0;addEventListener("touchstart",e=>{py=scrollY===0?e.touches[0].clientY:-1},{passive:true});
 addEventListener("touchend",e=>{if(py>=0&&e.changedTouches[0].clientY-py>110&&!$("#stage").classList.contains("open"))load(true)},{passive:true});
 /* live polling */
-function deep(){if(deep.done)return;const m=/^#\/app\/([\w-]+)/.exec(location.hash)||[],sl=m[1]||new URLSearchParams(location.search).get("app");
-  if(!sl){deep.done=1;return}deep.done=1;if(apps.find(x=>x.slug===sl)){history.replaceState({},"",location.pathname);openStage(sl)}else toast("APP NOT FOUND")}
+function deep(){if(deep.done)return;deep.done=1;
+  const m=/^\/app\/([\w-]+)/.exec(location.pathname)||/^#\/app\/([\w-]+)/.exec(location.hash)||[],sl=m[1]||new URLSearchParams(location.search).get("app");
+  if(!sl)return;if(apps.find(x=>x.slug===sl)){history.replaceState({},"",BASE);openStage(sl)}else{history.replaceState({},"",BASE);toast("APP NOT FOUND")}}
 load().then(deep);setInterval(()=>{if(!document.hidden)load()},45000);document.addEventListener("visibilitychange",()=>!document.hidden&&load());
 if("serviceWorker"in navigator&&0)navigator.serviceWorker.register("/sw.js");
 </script>

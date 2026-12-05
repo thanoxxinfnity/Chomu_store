@@ -1,6 +1,7 @@
 {
   "cleanUrls": true,
   "functions": { "api/*.js": { "maxDuration": 10 } },
+  "rewrites": [ { "source": "/app/:slug", "destination": "/index.html" } ],
   "headers": [
     { "source": "/(.*)", "headers": [
       { "key": "X-Content-Type-Options", "value": "nosniff" },
