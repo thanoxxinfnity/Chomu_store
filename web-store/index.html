@@ -168,6 +168,16 @@ body::after{content:"";position:fixed;inset:-20%;z-index:0;pointer-events:none;b
 .sh{position:absolute;z-index:4;width:34px;height:34px;border-radius:50%;background:#000b;border:1px solid #ffffff26;display:grid;place-items:center;color:var(--bone);padding:0;cursor:pointer;backdrop-filter:blur(2px)}
 .sh .ic{width:16px;height:16px}.sh:active{transform:scale(.9)}
 .feat .sh{top:10px;left:10px}.pc .sh{top:8px;left:8px}.wide .sh{position:static;flex:none}
+/* share sheet */
+#shsheet{position:fixed;inset:0;z-index:120;display:flex;align-items:flex-end;justify-content:center;pointer-events:none}
+#shsheet .shbg{position:absolute;inset:0;background:#000a;opacity:0;transition:.25s}
+#shsheet .shbox{position:relative;width:100%;max-width:520px;background:#16161a;border:1px solid #ffffff1f;border-radius:20px 20px 0 0;padding:20px 18px 26px;transform:translateY(100%);transition:.25s}
+#shsheet.on{pointer-events:auto}#shsheet.on .shbg{opacity:1}#shsheet.on .shbox{transform:none}
+.shh{font:800 15px var(--sans);margin-bottom:14px}
+.shgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(86px,1fr));gap:8px}
+.shgrid a,.shgrid button{background:#26262a;color:var(--bone);border:1px solid #ffffff1a;border-radius:12px;padding:14px 6px;text-align:center;font:700 12px var(--mono);text-decoration:none;cursor:pointer}
+.shlink{display:flex;gap:8px;margin-top:14px}.shlink input{flex:1;min-width:0;background:#0c0c0e;border:1px solid #ffffff1a;border-radius:10px;color:var(--bone);padding:12px;font:12px var(--mono)}
+.shlink button{background:var(--lime);color:#111;border:0;border-radius:10px;padding:0 16px;font:800 12px var(--mono);cursor:pointer}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -258,8 +268,17 @@ const starsOf=n=>I.star.repeat(Math.round(n))+I.starOff.repeat(5-Math.round(n));
 const odo=n=>String(n).padStart(4,"0").split("").map((d,i)=>`<span style="--d:${i}">${d}</span>`).join("");
 const BASE=location.protocol.startsWith("http")?"/":location.pathname;
 const linkOf=slug=>BASE==="/"?location.origin+"/app/"+slug:location.origin+location.pathname+"#/app/"+slug;
-async function shareApp(slug){const a=apps.find(x=>x.slug===slug);if(!a)return;const u=linkOf(slug);
-  try{if(navigator.share)await navigator.share({title:a.name,text:a.name+" on CHoMU Store",url:u});else{await navigator.clipboard.writeText(u);toast("LINK COPIED")}}catch(e){}}
+function shareApp(slug){const a=apps.find(x=>x.slug===slug);if(!a)return;const u=linkOf(slug),t=a.name+" on CHoMU Store",e=encodeURIComponent;
+  document.querySelector("#shsheet")?.remove();
+  const o=document.createElement("div");o.id="shsheet";
+  const opts=[["WhatsApp","https://wa.me/?text="+e(t+" "+u)],["Telegram","https://t.me/share/url?url="+e(u)+"&text="+e(t)],["X","https://twitter.com/intent/tweet?text="+e(t)+"&url="+e(u)],["Email","mailto:?subject="+e(t)+"&body="+e(u)]];
+  o.innerHTML=`<div class="shbg"></div><div class="shbox"><div class="shh">Share ${esc(a.name)}</div><div class="shgrid">${opts.map(x=>`<a href="${x[1]}" target="_blank" rel="noopener">${x[0]}</a>`).join("")}${navigator.share?'<button data-n>More</button>':""}</div><div class="shlink"><input readonly value="${esc(u)}"><button data-c>COPY</button></div></div>`;
+  document.body.appendChild(o);requestAnimationFrame(()=>o.classList.add("on"));
+  const close=()=>{o.classList.remove("on");setTimeout(()=>o.remove(),250)};
+  o.querySelector(".shbg").onclick=close;o.querySelectorAll("a").forEach(x=>x.onclick=()=>setTimeout(close,200));
+  const inp=o.querySelector("input");inp.onfocus=()=>inp.select();
+  o.querySelector("[data-c]").onclick=async()=>{try{await navigator.clipboard.writeText(u)}catch(e){inp.select();document.execCommand("copy")}toast("LINK COPIED");close()};
+  const n=o.querySelector("[data-n]");if(n)n.onclick=async()=>{try{await navigator.share({title:a.name,text:t,url:u})}catch(e){}close()}}
 const pubs=()=>apps.filter(a=>a.vis!=="unlisted");
 const SZ=a=>a.ext&&!a.pkg.size?"LINK":MB(a.pkg.size);
 const fmtN=n=>n>=1e6?(n/1e6).toFixed(1)+"M+":n>=1e3?(n/1e3|0)+"K+":String(n);
@@ -320,7 +339,7 @@ async function openStage(slug){
   ${a.shots.length?`<div class="film">${a.shots.map((s,i)=>`<img loading="lazy" src="${esc(s)}" data-i="${i}" alt="Screenshot ${i+1}">`).join("")}</div>`:""}
   <div class="under"><h2>About this app</h2><div class="about">${esc(a.about||"No description.")}</div>
    <h2>Rate this app</h2><div class="starpick" id="sp">${[1,2,3,4,5].map(n=>`<button data-n="${n}" aria-label="${n} stars">${I.star}</button>`).join("")}</div>
-   <input type="text" id="rn" maxlength="24" placeholder="Your name (optional)" style="margin-bottom:8px"><textarea id="rt" rows="3" maxlength="800" placeholder="Write a review (optional)"></textarea>
+   <input type="text" id="rn" maxlength="40" placeholder="Your name (optional, max 40)" style="margin-bottom:8px"><textarea id="rt" rows="3" maxlength="800" placeholder="Write your review here (up to 800 letters)"></textarea>
    <button class="btn sec" id="rs" style="margin:10px 0 24px">SUBMIT RATING</button>
    <h2>Ratings &amp; reviews</h2><div id="wall"><div class="empty">Loading…</div></div></div>`;
   st.classList.add("open");st.scrollTop=0;document.body.style.overflow="hidden";history.pushState({s:1},"",BASE==="/"?"/app/"+slug:"#/app/"+slug);
@@ -331,7 +350,7 @@ async function openStage(slug){
   let rate=0;$$("#sp button").forEach(b=>b.onclick=()=>{rate=+b.dataset.n;$$("#sp button").forEach(x=>x.classList.toggle("on",+x.dataset.n<=rate))});
   $("#rs").onclick=async()=>{const t=$("#rt").value.trim();if(!rate)return toast("TAP A STAR RATING FIRST");
     if(!RELAY_URL)return toast("REVIEWS NOT CONNECTED YET");
-    $("#rs").disabled=true;try{const r=await fetch(RELAY_URL,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({slug:a.slug,rating:rate,name:$("#rn").value,text:t})});if(r.status===503){toast("RATINGS ARE BEING SET UP");$("#rs").disabled=false;return}if(!r.ok)throw 0;toast("THANKS FOR RATING");$("#rt").value="";try{localStorage.setItem("rated:"+a.slug,rate)}catch(e){}setTimeout(()=>wall(a),1200)}catch(e){toast("COULD NOT POST")}$("#rs").disabled=false};
+    $("#rs").disabled=true;try{const r=await fetch(RELAY_URL,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({slug:a.slug,rating:rate,name:$("#rn").value,text:t})});if(r.status===503||r.status===404){toast("RATING SERVER NOT CONNECTED YET");$("#rs").disabled=false;return}if(!r.ok)throw 0;toast("THANKS FOR RATING");$("#rt").value="";try{localStorage.setItem("rated:"+a.slug,rate)}catch(e){}setTimeout(()=>wall(a),1200)}catch(e){toast(e===429?"TOO FAST, TRY AGAIN":"COULD NOT POST")}$("#rs").disabled=false};
   wall(a)
 }
 async function wall(a){

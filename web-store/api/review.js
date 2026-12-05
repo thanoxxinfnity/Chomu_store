@@ -15,7 +15,7 @@ module.exports = async (req, res) => {
   if (b.website) return res.status(200).json({ ok: true }); // honeypot
   const slug = String(b.slug || "").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 60);
   const stars = Math.min(5, Math.max(0, parseInt(b.rating) || 0));
-  const name = String(b.name || "Anon").replace(/[\r\n|]/g, " ").trim().slice(0, 24) || "Anon";
+  const name = String(b.name || "Anon").replace(/[\r\n|]/g, " ").trim().slice(0, 40) || "Anon";
   const text = String(b.text || "").replace(/\[DEV_REPLY\]|\[REVIEW\]/gi, "").trim().slice(0, 800);
   if (!slug || !stars) return res.status(400).json({ error: "bad input" });
   const gh = (p, o = {}) => fetch(`https://api.github.com/repos/${OWNER}/${REPO}${p}`, {
