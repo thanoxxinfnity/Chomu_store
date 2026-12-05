@@ -144,6 +144,19 @@ body::after{content:"";position:fixed;inset:-20%;z-index:0;pointer-events:none;b
 @keyframes float{50%{transform:translateY(-12px) rotate(-1.5deg)}}
 .vt{font:800 14px var(--mono);letter-spacing:.24em;margin-top:24px}.vs{color:var(--mute);font:500 12px var(--mono);margin-top:10px;line-height:1.8;max-width:250px}
 .nav-ping{animation:none}
+/* Play Store style app page */
+.hero{padding-bottom:0}
+.hrow{display:flex;gap:16px;align-items:center;margin-bottom:18px}
+.bigico{width:92px;height:92px;flex:none;border-radius:22px;background:linear-gradient(145deg,#3a3a40,#1b1b1e) center/cover;display:grid;place-items:center;font:900 38px var(--sans);color:var(--bone);box-shadow:0 0 0 3px #2c2c30,0 0 0 4px #ffffff14,0 14px 26px #000b}
+.hmeta{min-width:0}.hmeta h1{font:800 24px/1.1 var(--sans);overflow-wrap:anywhere}
+.dv{color:var(--lime);font:700 12px var(--mono);margin-top:6px;letter-spacing:.06em}.ct{color:var(--mute);font:500 11px var(--mono);margin-top:4px;text-transform:uppercase}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);margin:4px 0 18px;padding:12px 0;border-top:1px solid #ffffff14;border-bottom:1px solid #ffffff14}
+.stats>div{text-align:center;border-left:1px solid #ffffff12;min-width:0}.stats>div:first-child{border:0}
+.stats b{display:block;font:800 14px var(--sans);color:var(--bone)}.stats b .ic{color:var(--lime);width:.9em;height:.9em}
+.stats small{display:block;margin-top:4px;font:500 9px var(--mono);color:var(--mute);letter-spacing:.06em;text-transform:uppercase}
+.btn.full{display:block;width:100%;text-align:center;padding:16px;font-size:15px}
+.dl2{margin-bottom:20px}
+.fl{display:flex;gap:10px;align-items:center;min-width:0;flex:1}.fl>div:last-child{min-width:0}.fl h3{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}.fl .ico{width:44px;height:44px}.get{flex:none;padding:11px 14px;font-size:11px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -224,14 +237,14 @@ async function load(manual){
     await Promise.all(apps.map(async a=>{const i=iss.find(x=>x.title==="REVIEWS:"+a.slug);if(!i||!i.comments){ratings[a.slug]={avg:0,n:0};return}
       try{const rv=parseReviews(await gh(`/issues/${i.number}/comments?per_page=100`));ratings[a.slug]={avg:rv.length?rv.reduce((s,r)=>s+r.n,0)/rv.length:0,n:rv.length}}catch(e){}}));
     render();$("#syncT").textContent="LIVE";if(manual)toast("SYNCED");
-    if(cur&&$("#stage").classList.contains("open")){const a=apps.find(x=>x.slug===cur);if(a)$("#dlCount")&&animateOdo($("#dlCount"),a.dl);else closeStage()}
+    if(cur&&$("#stage").classList.contains("open")){const a=apps.find(x=>x.slug===cur);if(a){const d=$("#dlCount");if(d&&!(a.ext&&!a.dl))d.textContent=fmtN(a.dl)}else closeStage()}
   }catch(e){$("#syncT").textContent=e.message==="403"?"RATE LIMIT":"OFFLINE";if(manual)toast("SYNC FAILED")}
   b.classList.remove("load")
 }
 /* ---- render ---- */
 const starsOf=n=>I.star.repeat(Math.round(n))+I.starOff.repeat(5-Math.round(n));
 const odo=n=>String(n).padStart(4,"0").split("").map((d,i)=>`<span style="--d:${i}">${d}</span>`).join("");
-const SZ=a=>a.ext&&!a.pkg.size?"LINK":SZ(a);
+const SZ=a=>a.ext&&!a.pkg.size?"LINK":MB(a.pkg.size);
 const fmtN=n=>n>=1e6?(n/1e6).toFixed(1)+"M+":n>=1e3?(n/1e3|0)+"K+":String(n);
 const bgs=u=>u?` style="background-image:url('${esc(u)}')"`:"";
 const rate=a=>{const r=ratings[a.slug];return r&&r.n?r.avg.toFixed(1):""};
@@ -240,7 +253,7 @@ const thumbs=(a,n)=>{const o=[];if(hasV(a))o.push(`<i class="th play"${bgs(a.sho
 const icoH=a=>`<div class="ico"${bgs(a.icon)}>${a.icon?"":esc((a.name[0]||"C").toUpperCase())}</div>`;
 function feat(a){const r=rate(a);
   return`<div class="bz tilt feat" data-slug="${esc(a.slug)}" tabindex="0" style="--i:0"><div class="in"><div class="shot"${bgs(a.shots[0]||a.icon)}>${a.shots[0]||a.icon?"":esc((a.name[0]||"C").toUpperCase())}${r?`<span class="pr">${r} ${I.star}</span>`:""}<span class="pg">${a.ext&&!a.dl?"EXTERNAL LINK":fmtN(a.dl)+" GETS"}</span></div>
-  <div class="frow"><div><h3>${esc(a.name)}</h3><small>${esc(a.cat)} · v${esc(a.ver)}</small></div><span class="get">GET // ${SZ(a)}</span></div></div></div>`}
+  <div class="frow"><div class="fl">${icoH(a)}<div><h3>${esc(a.name)}</h3><small>${esc(a.cat)} · v${esc(a.ver)}</small></div></div><span class="get">GET // ${SZ(a)}</span></div></div></div>`}
 function pc(a,i){const r=rate(a);
   return`<div class="bz tilt pc" data-slug="${esc(a.slug)}" tabindex="0" style="--i:${i||1}"><div class="in"><div class="top">SERIAL NUMBER <s></s><i></i></div>
   <div class="who">${icoH(a)}<div><b>${esc(a.name)}</b><small>${esc(a.cat)}</small></div></div>
@@ -279,12 +292,15 @@ function animateOdo(el,to){el.innerHTML=odo(to)+"<small>DL</small>"}
 async function openStage(slug){
   const a=apps.find(x=>x.slug===slug);if(!a)return;cur=slug;const st=$("#stage");
   const y=yid(a.yt);let theater=a.video?`<video src="${esc(a.video)}" controls playsinline preload="metadata"${a.shots[0]?` poster="${esc(a.shots[0])}"`:""}></video>`:y?`<iframe src="https://www.youtube-nocookie.com/embed/${y}?rel=0" allow="accelerometer;encrypted-media;picture-in-picture" allowfullscreen loading="lazy"></iframe>`:`<div class="noV">NO PROMO REEL</div>`;
-  st.innerHTML=`<div class="stage-top"><button class="x" id="cls" aria-label="Close">${I.x}</button><span class="serial" style="align-self:center">BUILD // ${String(a.serial).padStart(2,"0")}</span></div>
+  const rt=ratings[a.slug]||{avg:0,n:0},letter=esc((a.name[0]||"C").toUpperCase());
+  const dlBtn=`<a class="btn full" id="getBtn" href="${esc(a.pkg.browser_download_url)}"${a.ext&&!a.dl?' target="_blank" rel="noopener noreferrer"':" download"}>${I.dl} INSTALL</a><div class="bar" id="bar"><i></i></div>`;
+  st.innerHTML=`<div class="stage-top"><button class="x" id="cls" aria-label="Close">${I.x}</button><span class="serial" style="align-self:center">CHoMU STORE</span></div>
+  <div class="under hero"><div class="hrow"><div class="bigico"${bgs(a.icon)}>${a.icon?"":letter}</div><div class="hmeta"><h1>${esc(a.name)}</h1><div class="dv">CHoMU Store</div><div class="ct">${esc(a.cat)} · v${esc(a.ver)}</div></div></div>
+   <div class="stats"><div><b>${rt.n?rt.avg.toFixed(1)+" "+I.star:"-"}</b><small>${rt.n} reviews</small></div><div><b>${SZ(a)}</b><small>Size</small></div><div><b id="dlCount">${a.ext&&!a.dl?"-":fmtN(a.dl)}</b><small>Downloads</small></div><div><b>v${esc(a.ver)}</b><small>${ago(a.date)}</small></div></div>
+   <div class="dl2">${dlBtn}</div></div>
   <div class="theater">${theater}</div>
   ${a.shots.length?`<div class="film">${a.shots.map((s,i)=>`<img loading="lazy" src="${esc(s)}" data-i="${i}" alt="Screenshot ${i+1}">`).join("")}</div>`:""}
-  <div class="under"><h1>${esc(a.name)}</h1><div class="sub">${esc(a.cat.toUpperCase())} · v${esc(a.ver)} · ${SZ(a)} · ${ago(a.date)}</div>
-   <div class="dl"><a class="btn" id="getBtn" href="${esc(a.pkg.browser_download_url)}"${a.ext&&!a.dl?' target="_blank" rel="noopener noreferrer"':" download"}>${I.dl} DOWNLOAD</a>${a.ext&&!a.dl?`<span class="chip2">OPENS EXTERNAL LINK</span>`:`<span class="odo" id="dlCount">${odo(a.dl)}<small>DL</small></span>`}<div class="bar" id="bar"><i></i></div></div>
-   <h2>About this app</h2><div class="about">${esc(a.about||"No description.")}</div>
+  <div class="under"><h2>About this app</h2><div class="about">${esc(a.about||"No description.")}</div>
    <h2>Rate &amp; review</h2><div class="starpick" id="sp">${[1,2,3,4,5].map(n=>`<button data-n="${n}" aria-label="${n} stars">${I.star}</button>`).join("")}</div>
    <input type="text" id="rn" maxlength="24" placeholder="Your name (optional)" style="margin-bottom:8px"><textarea id="rt" rows="3" maxlength="800" placeholder="What do you think?"></textarea>
    <button class="btn sec" id="rs" style="margin:10px 0 24px">POST REVIEW</button>
