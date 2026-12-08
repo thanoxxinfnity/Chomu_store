@@ -201,7 +201,8 @@ body::after{content:"";position:fixed;inset:-20%;z-index:0;pointer-events:none;b
 "use strict";
 /* ---- config ---- */
 const OWNER="thanoxxinfnity",REPO="Chomu_store";
-const RELAY_URL="/api/review"; // Vercel function (api/review.js), needs GH_TOKEN env var
+const RV_URL=""; // paste your review server link here (https://...), leave empty to use GitHub issues
+const RELAY_URL=RV_URL?RV_URL+"/review":"/api/review"; // Vercel function (api/review.js), needs GH_TOKEN env var
 const API=`https://api.github.com/repos/${OWNER}/${REPO}`;
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const SV=(d,x="")=>`<svg class="ic${x}" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
@@ -256,7 +257,8 @@ async function load(manual){
     bcast=bi&&bi.comments?(await gh(`/issues/${bi.number}/comments?per_page=50`)).reverse():[];
     if(bi&&bi.body)bcast.push({body:bi.body,created_at:bi.created_at});
     // average ratings (one extra call per app with reviews, in parallel)
-    await Promise.all(apps.map(async a=>{const i=iss.find(x=>x.title==="REVIEWS:"+a.slug);if(!i||!i.comments){ratings[a.slug]={avg:0,n:0};return}
+    if(RV_URL){apps.forEach(a=>ratings[a.slug]=ratings[a.slug]||{avg:0,n:0});fetch(RV_URL+"/summary").then(r=>r.json()).then(o=>{for(const k in o)ratings[k]=o[k];render()}).catch(()=>{})}
+    else await Promise.all(apps.map(async a=>{const i=iss.find(x=>x.title==="REVIEWS:"+a.slug);if(!i||!i.comments){ratings[a.slug]={avg:0,n:0};return}
       try{const rv=parseReviews(await gh(`/issues/${i.number}/comments?per_page=100`));ratings[a.slug]={avg:rv.length?rv.reduce((s,r)=>s+r.n,0)/rv.length:0,n:rv.length}}catch(e){}}));
     render();$("#syncT").textContent="LIVE";if(manual)toast("SYNCED");
     if(cur&&$("#stage").classList.contains("open")){const a=apps.find(x=>x.slug===cur);if(a){const d=$("#dlCount");if(d&&!(a.ext&&!a.dl))d.textContent=fmtN(a.dl)}else closeStage()}
@@ -350,18 +352,18 @@ async function openStage(slug){
   let rate=0;$$("#sp button").forEach(b=>b.onclick=()=>{rate=+b.dataset.n;$$("#sp button").forEach(x=>x.classList.toggle("on",+x.dataset.n<=rate))});
   $("#rs").onclick=async()=>{const t=$("#rt").value.trim();if(!rate)return toast("TAP A STAR RATING FIRST");
     if(!RELAY_URL)return toast("REVIEWS NOT CONNECTED YET");
-    $("#rs").disabled=true;try{const r=await fetch(RELAY_URL,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({slug:a.slug,rating:rate,name:$("#rn").value,text:t})});if(r.status===503||r.status===404){toast("RATING SERVER NOT CONNECTED YET");$("#rs").disabled=false;return}if(!r.ok)throw 0;toast("THANKS FOR RATING");$("#rt").value="";try{localStorage.setItem("rated:"+a.slug,rate)}catch(e){}setTimeout(()=>wall(a),1200)}catch(e){toast(e===429?"TOO FAST, TRY AGAIN":"COULD NOT POST")}$("#rs").disabled=false};
+    $("#rs").disabled=true;try{const r=await fetch(RELAY_URL,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({slug:a.slug,rating:rate,name:$("#rn").value,text:t})});if(r.status===429)throw 429;if(r.status===503||r.status===404){toast("RATING SERVER NOT CONNECTED YET");$("#rs").disabled=false;return}if(!r.ok)throw 0;toast("THANKS FOR RATING");$("#rt").value="";try{localStorage.setItem("rated:"+a.slug,rate)}catch(e){}setTimeout(()=>wall(a),1200)}catch(e){toast(e===429?"TOO FAST, TRY AGAIN":"COULD NOT POST")}$("#rs").disabled=false};
   wall(a)
 }
 async function wall(a){
-  const w=$("#wall");if(!w)return;const i=issues.find(x=>x.title==="REVIEWS:"+a.slug);
+  const w=$("#wall");if(!w)return;const i=RV_URL?1:issues.find(x=>x.title==="REVIEWS:"+a.slug);
   if(!i){w.innerHTML=`<div class="empty">No reviews yet. Be the first.</div>`;return}
-  try{const rv=parseReviews(await gh(`/issues/${i.number}/comments?per_page=100`));ratings[a.slug]={avg:rv.length?rv.reduce((s,r)=>s+r.n,0)/rv.length:0,n:rv.length};
+  try{const rv=RV_URL?await(await fetch(RV_URL+"/reviews/"+a.slug)).json():parseReviews(await gh(`/issues/${i.number}/comments?per_page=100`));ratings[a.slug]={avg:rv.length?rv.reduce((s,r)=>s+r.n,0)/rv.length:0,n:rv.length};
     const cnt=[0,0,0,0,0,0];rv.forEach(r=>cnt[r.n]++);const av=ratings[a.slug].avg;
     const sum=rv.length?`<div class="rsum"><div class="big"><b>${av.toFixed(1)}</b><div class="stars">${starsOf(av)}</div><small>${rv.length} ratings</small></div><div class="bars">${[5,4,3,2,1].map(k=>`<div class="br"><span>${k}</span><i><u style="width:${cnt[k]*100/rv.length}%"></u></i></div>`).join("")}</div></div>`:"";
     const sr=$("#stRate"),sc=$("#stCnt");if(sr)sr.innerHTML=rv.length?av.toFixed(1)+" "+I.star:"-";if(sc)sc.textContent=rv.length+" ratings";
     w.innerHTML=rv.length?sum+rv.filter(r=>r.text||r.rep.length).map(r=>`<div class="rev"><div class="h"><span><span class="stars">${starsOf(r.n)}</span> ${esc(r.name)}</span><span>${ago(r.at)}</span></div><p>${esc(r.text)}</p>${r.rep.map(d=>`<div class="dev"><b>${I.check} DEV_REPLY · VERIFIED</b><p>${esc(d.text)}</p></div>`).join("")}</div>`).join(""):`<div class="empty">No reviews yet. Be the first.</div>`}
-  catch(e){w.innerHTML=`<div class="empty">Reviews unavailable.</div>`}
+  catch(e){w.innerHTML=`<div class="empty">${RV_URL?"Waking the review server, try again in a minute.":"Reviews unavailable."}</div>`}
 }
 function closeStage(){const s=$("#stage");s.classList.remove("open");document.body.style.overflow="";cur=null;const v=$("video",s);v&&v.pause();setTimeout(()=>{if(!s.classList.contains("open"))s.innerHTML=""},500);render()}
 addEventListener("popstate",()=>{if($("#lb").classList.contains("on"))$("#lb").classList.remove("on");else if($("#stage").classList.contains("open"))closeStage()});
