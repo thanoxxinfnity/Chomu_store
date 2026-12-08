@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: chomu-reviews
+    runtime: node
+    plan: free
+    rootDir: review-server
+    buildCommand: "true"
+    startCommand: node server.js
+    healthCheckPath: /health
+    envVars:
+      - key: ADMIN_KEY
+        generateValue: true
+      - key: DATA_DIR
+        value: /tmp/chomu-data
