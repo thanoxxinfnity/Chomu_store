@@ -201,7 +201,7 @@ body::after{content:"";position:fixed;inset:-20%;z-index:0;pointer-events:none;b
 "use strict";
 /* ---- config ---- */
 const OWNER="thanoxxinfnity",REPO="Chomu_store";
-const RV_URL=""; // paste your review server link here (https://...), leave empty to use GitHub issues
+const RV_URL="https://chomu-reviews.onrender.com"; // paste your review server link here (https://...), leave empty to use GitHub issues
 const RELAY_URL=RV_URL?RV_URL+"/review":"/api/review"; // Vercel function (api/review.js), needs GH_TOKEN env var
 const API=`https://api.github.com/repos/${OWNER}/${REPO}`;
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
