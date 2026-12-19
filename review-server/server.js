@@ -44,7 +44,9 @@ try {
   };
 }
 const hits = new Map();
-const send = (res, code, obj) => { res.writeHead(code, { "content-type": "application/json", "access-control-allow-origin": ORIGIN, "access-control-allow-headers": "content-type,x-admin-key", "access-control-allow-methods": "GET,POST,DELETE,OPTIONS", "cache-control": "no-store" }); res.end(JSON.stringify(obj)); };
+const send = (res, code, obj) => { const h = { "content-type": "application/json", "cache-control": "no-store" };
+  if (ORIGIN !== "none") Object.assign(h, { "access-control-allow-origin": ORIGIN, "access-control-allow-headers": "content-type,x-admin-key", "access-control-allow-methods": "GET,POST,DELETE,OPTIONS" }); // ORIGIN=none when the host already adds CORS headers
+  res.writeHead(code, h); res.end(JSON.stringify(obj)); };
 const body = req => new Promise(r => { let d = ""; req.on("data", c => { d += c; if (d.length > 20000) req.destroy(); }); req.on("end", () => { try { r(JSON.parse(d || "{}")); } catch (e) { r({}); } }); });
 const clean = (s, n) => String(s || "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").trim().slice(0, n);
 const slugOf = s => String(s || "").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 60);
