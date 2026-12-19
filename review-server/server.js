@@ -23,6 +23,7 @@ try {
     count: () => q.prepare("SELECT COUNT(*) c FROM reviews").get().c,
     summary: () => { const o = {}; for (const r of q.prepare("SELECT slug, AVG(n) avg, COUNT(*) n FROM reviews GROUP BY slug").all()) o[r.slug] = { avg: r.avg, n: r.n }; return o; },
     list: slug => q.prepare("SELECT id,n,name,text,at FROM reviews WHERE slug=? ORDER BY id DESC LIMIT 500").all(slug).map(r => ({ ...r, rep: q.prepare("SELECT text,at FROM replies WHERE rid=? ORDER BY rowid").all(r.id) })),
+    all: () => q.prepare("SELECT id,slug,n,name,text,at FROM reviews ORDER BY id DESC LIMIT 1000").all().map(r => ({ ...r, rep: q.prepare("SELECT text,at FROM replies WHERE rid=? ORDER BY rowid").all(r.id) })),
     add: r => { q.prepare("INSERT INTO reviews(slug,n,name,text,at) VALUES(?,?,?,?,?)").run(r.slug, r.n, r.name, r.text, r.at); },
     reply: (id, text) => { if (!q.prepare("SELECT 1 x FROM reviews WHERE id=?").get(id)) return false; q.prepare("INSERT INTO replies VALUES(?,?,?)").run(id, text, new Date().toISOString()); return true; },
     del: id => { q.prepare("DELETE FROM reviews WHERE id=?").run(id); q.prepare("DELETE FROM replies WHERE rid=?").run(id); }
@@ -38,6 +39,7 @@ try {
     count: () => db.reviews.length,
     summary: () => { const o = {}; for (const r of db.reviews) { const s = o[r.slug] || (o[r.slug] = { sum: 0, n: 0 }); s.sum += r.n; s.n++; } for (const k in o) o[k] = { avg: o[k].sum / o[k].n, n: o[k].n }; return o; },
     list: slug => db.reviews.filter(r => r.slug === slug).map(r => ({ id: r.id, n: r.n, name: r.name, text: r.text, at: r.at, rep: r.rep || [] })).reverse(),
+    all: () => db.reviews.slice(-1000).reverse().map(r => ({ id: r.id, slug: r.slug, n: r.n, name: r.name, text: r.text, at: r.at, rep: r.rep || [] })),
     add: r => { db.reviews.push({ id: db.next++, ...r, rep: [] }); save(); },
     reply: (id, text) => { const r = db.reviews.find(x => x.id === id); if (!r) return false; (r.rep = r.rep || []).push({ text, at: new Date().toISOString() }); save(); return true; },
     del: id => { db.reviews = db.reviews.filter(x => x.id !== id); save(); }
@@ -72,7 +74,8 @@ http.createServer(async (req, res) => {
     return send(res, 200, { ok: true });
   }
   // dev actions (need ADMIN_KEY)
-  if ((p === "/reply" || p.startsWith("/review/")) && (!ADMIN || req.headers["x-admin-key"] !== ADMIN)) return send(res, 401, { error: "unauthorized" });
+  if ((p === "/reply" || p === "/all" || p.startsWith("/review/")) && (!ADMIN || req.headers["x-admin-key"] !== ADMIN)) return send(res, 401, { error: "unauthorized" });
+  if (req.method === "GET" && p === "/all") return send(res, 200, S.all());
   if (req.method === "POST" && p === "/reply") {
     const b = await body(req);
     if (!S.reply(+b.id, clean(b.text, 800))) return send(res, 404, { error: "no such review" });
